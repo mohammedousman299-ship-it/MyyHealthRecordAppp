@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -41,6 +42,9 @@ fun RecordsListScreen(navController: NavController) {
                 actions = {
                     IconButton(onClick = { navController.navigate(Screen.ReportView.route) }) {
                         Icon(Icons.Default.BarChart, contentDescription = "Report")
+                    }
+                    IconButton(onClick = { navController.navigate(Screen.ShareRecord.route) }) {
+                        Icon(Icons.Default.Share, contentDescription = "Share Records")
                     }
                     IconButton(onClick = { navController.navigate(Screen.Settings.route) }) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")

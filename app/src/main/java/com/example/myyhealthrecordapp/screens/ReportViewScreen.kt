@@ -38,8 +38,10 @@ fun ReportViewScreen(navController: NavController) {
         } else false
     }
 
-    val labResults = allRecords.filter { it.type == "Lab Result" }
-    val vitalSigns = allRecords.filter { it.type == "Vital Signs" }
+    val recordTypes = listOf("Vital Signs", "Lab Result", "General", "Prescription", "Imaging")
+    val statsByRecordType = recordTypes.associateWith { type ->
+        allRecords.filter { it.type == type }
+    }
 
     var selectedCategory by remember { mutableStateOf("Summary") }
     var displayedRecords by remember { mutableStateOf<List<HealthRecord>>(emptyList()) }
@@ -98,28 +100,30 @@ fun ReportViewScreen(navController: NavController) {
                         }
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    StatCard(
-                        title = "Lab Results", 
-                        value = labResults.size.toString(), 
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            selectedCategory = "Lab Results"
-                            displayedRecords = labResults
+
+                Text("By Record Type", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+
+                // Dynamically create grid for each record type
+                statsByRecordType.entries.chunked(2).forEach { rowEntries ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        rowEntries.forEach { (type, records) ->
+                            StatCard(
+                                title = type, 
+                                value = records.size.toString(), 
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    selectedCategory = type
+                                    displayedRecords = records
+                                }
+                            )
                         }
-                    )
-                    StatCard(
-                        title = "Vital Signs", 
-                        value = vitalSigns.size.toString(), 
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            selectedCategory = "Vital Signs"
-                            displayedRecords = vitalSigns
+                        if (rowEntries.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
-                    )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -157,7 +161,8 @@ fun ReportViewScreen(navController: NavController) {
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         items(displayedRecords) { record ->
                             RecordCard(record = record, navController = navController)

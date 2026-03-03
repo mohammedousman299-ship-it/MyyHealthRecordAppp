@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.widget.DatePicker
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,7 @@ import kotlin.random.Random
 @Composable
 fun AddRecordScreen(navController: NavController) {
     var title by remember { mutableStateOf("") }
+    var patientName by remember { mutableStateOf("") }
     var recordType by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -62,15 +64,18 @@ fun AddRecordScreen(navController: NavController) {
     val context = LocalContext.current
     val calendar = Calendar.getInstance()
 
-    val datePickerDialog = DatePickerDialog(
-        context,
-        { _: DatePicker, year: Int, month: Int, dayOfMonth: Int ->
-            date = "$year-${month + 1}-$dayOfMonth"
-        },
-        calendar.get(Calendar.YEAR),
-        calendar.get(Calendar.MONTH),
-        calendar.get(Calendar.DAY_OF_MONTH)
-    )
+    // Wrap in remember to avoid recreation on every recomposition
+    val datePickerDialog = remember {
+        DatePickerDialog(
+            context,
+            { _: DatePicker, year: Int, month: Int, dayOfMonth: Int ->
+                date = "$year-${month + 1}-$dayOfMonth"
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -106,14 +111,23 @@ fun AddRecordScreen(navController: NavController) {
                 enabled = !isSaving
             )
 
+            OutlinedTextField(
+                value = patientName,
+                onValueChange = { patientName = it },
+                label = { Text("Patient Name") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isSaving
+            )
+
             ExposedDropdownMenuBox(
                 expanded = expanded,
-                onExpandedChange = { if (!isSaving) expanded = !expanded }
+                onExpandedChange = { if (!isSaving) expanded = it }
             ) {
                 OutlinedTextField(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                        .menuAnchor(type = MenuAnchorType.PrimaryNotEditable, enabled = !isSaving),
                     value = recordType,
                     onValueChange = {},
                     readOnly = true,
@@ -121,6 +135,7 @@ fun AddRecordScreen(navController: NavController) {
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     shape = RoundedCornerShape(12.dp),
                     enabled = !isSaving,
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -138,17 +153,25 @@ fun AddRecordScreen(navController: NavController) {
                 }
             }
 
-            OutlinedTextField(
-                value = date,
-                onValueChange = { date = it },
-                label = { Text("Date (YYYY-MM-DD) *") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !isSaving) { datePickerDialog.show() },
-                shape = RoundedCornerShape(12.dp),
-                enabled = !isSaving,
-                readOnly = true
-            )
+            // Using a Box with overlay to ensure the Date picker is triggered reliably
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { },
+                    label = { Text("Date (YYYY-MM-DD) *") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isSaving,
+                    readOnly = true
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(enabled = !isSaving) {
+                            datePickerDialog.show()
+                        }
+                )
+            }
 
             OutlinedTextField(
                 value = doctorName,
@@ -206,12 +229,14 @@ fun AddRecordScreen(navController: NavController) {
                             type = recordType,
                             description = description,
                             doctorName = doctorName,
-                            notes = notes
+                            notes = notes,
+                            patientName = patientName
                         )
                         HealthRecordRepository.addRecord(newRecord)
                         showSuccess = true
 
                         title = ""
+                        patientName = ""
                         recordType = ""
                         date = ""
                         description = ""

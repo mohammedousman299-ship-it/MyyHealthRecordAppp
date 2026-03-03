@@ -7,5 +7,6 @@ data class HealthRecord(
     val type: String,
     val description: String,
     val doctorName: String? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    val patientName: String? = null
 )

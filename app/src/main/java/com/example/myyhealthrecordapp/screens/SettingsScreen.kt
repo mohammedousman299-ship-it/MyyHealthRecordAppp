@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,8 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.myyhealthrecordapp.data.AuthManager
-import com.example.myyhealthrecordapp.data.HealthRecord
 import com.example.myyhealthrecordapp.data.HealthRecordRepository
+import com.example.myyhealthrecordapp.data.SettingsManager
 import com.example.myyhealthrecordapp.navigation.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +67,7 @@ fun SettingsScreen(navController: NavController) {
     val user = AuthManager.getUser(context)
 
     var notificationsEnabled by remember { mutableStateOf(true) }
-    var darkModeEnabled by remember { mutableStateOf(false) }
+    val darkModeEnabled by SettingsManager.isDarkMode.collectAsState()
     var biometricEnabled by remember { mutableStateOf(false) }
     var backupEnabled by remember { mutableStateOf(true) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -142,9 +143,9 @@ fun SettingsScreen(navController: NavController) {
             SettingsToggleItem(
                 icon = Icons.Default.DarkMode,
                 title = "Dark Mode",
-                subtitle = "Switch to dark theme",
+                subtitle = "Force dark theme",
                 checked = darkModeEnabled,
-                onCheckedChange = { darkModeEnabled = it }
+                onCheckedChange = { SettingsManager.setDarkMode(context, it) }
             )
 
             SettingsToggleItem(
@@ -166,18 +167,24 @@ fun SettingsScreen(navController: NavController) {
             // Account Actions
             Text("Account", fontWeight = FontWeight.Bold, fontSize = 18.sp)
 
-            SettingsActionItem(icon = Icons.Default.Lock, title = "Change Password", onClick = {})
+            SettingsActionItem(icon = Icons.Default.Lock, title = "Change Password", onClick = {
+                navController.navigate(Screen.ChangePassword.route)
+            })
             SettingsActionItem(icon = Icons.Default.Download, title = "Export My Data", onClick = {
                 val records = HealthRecordRepository.getRecords()
-                val shareText = records.joinToString("\n\n") {
-                    "Title: ${it.title}\nType: ${it.type}\nDate: ${it.date}\nDescription: ${it.description}"
+                if (records.isEmpty()) {
+                    // Could add a toast here: "No records to export"
+                } else {
+                    val shareText = records.joinToString("\n\n") {
+                        "Title: ${it.title}\nType: ${it.type}\nDate: ${it.date}\nDescription: ${it.description}"
+                    }
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "My Health Records")
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Export My Data"))
                 }
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "My Health Records")
-                    putExtra(Intent.EXTRA_TEXT, shareText)
-                }
-                context.startActivity(Intent.createChooser(intent, "Export My Data"))
             })
             SettingsActionItem(icon = Icons.Default.Info, title = "About", onClick = { showAboutDialog = true })
 
@@ -197,10 +204,10 @@ fun SettingsScreen(navController: NavController) {
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout"
+                    Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout", tint = Color.White
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Logout")
+                Text("Logout", color = Color.White)
             }
         }
     }

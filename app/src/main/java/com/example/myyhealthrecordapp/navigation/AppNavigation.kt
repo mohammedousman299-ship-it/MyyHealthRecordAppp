@@ -14,6 +14,7 @@ sealed class Screen(val route: String) {
     object ReportView : Screen("report_view")
     object ShareRecord : Screen("share_record")
     object Settings : Screen("settings")
+    object ChangePassword : Screen("change_password")
 }
 
 @Composable
@@ -39,6 +40,9 @@ fun AppNavigation(navController: NavHostController) {
         }
         composable(Screen.Settings.route) {
             SettingsScreen(navController)
+        }
+        composable(Screen.ChangePassword.route) {
+            ChangePasswordScreen(navController)
         }
     }
 }
